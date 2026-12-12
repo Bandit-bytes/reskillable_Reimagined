@@ -14,6 +14,7 @@ import net.bandit.reskillable.event.CuriosCompat;
 import net.bandit.reskillable.event.EventHandler;
 import net.bandit.reskillable.event.IronsArtificeEventHandler;
 import net.bandit.reskillable.event.IronsSpellbooksEventHandler;
+import net.bandit.reskillable.event.SophisticatedBackpacksEventHandler;
 import net.bandit.reskillable.event.SoundRegistry;
 import net.bandit.reskillable.event.TaczEventHandler;
 import net.bandit.reskillable.event.TinkersEventHandler;
@@ -79,6 +80,10 @@ public class Reskillable {
 
         if (ModList.get().isLoaded("tconstruct")) {
             MinecraftForge.EVENT_BUS.register(new TinkersEventHandler());
+        }
+
+        if (ModList.get().isLoaded("sophisticatedbackpacks")) {
+            MinecraftForge.EVENT_BUS.register(new SophisticatedBackpacksEventHandler());
         }
 
         DistExecutor.unsafeRunWhenOn(
