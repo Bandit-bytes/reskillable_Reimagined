@@ -3,6 +3,7 @@ package net.bandit.reskillable.common;
 import net.bandit.reskillable.Configuration;
 import net.bandit.reskillable.Reskillable;
 import net.bandit.reskillable.common.capabilities.SkillModel;
+import net.bandit.reskillable.compat.SophisticatedBackpacksCompat;
 import net.bandit.reskillable.common.network.payload.SyncGateStatus;
 import net.bandit.reskillable.common.network.payload.SyncSkillConfig;
 import net.bandit.reskillable.common.network.payload.SyncToClient;
@@ -120,7 +121,10 @@ public final class EventHandler {
         // this produces the same player-facing result without loader-specific hooks.
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                if (!player.isCreative()) validateArmor(player);
+                if (!player.isCreative()) {
+                    validateArmor(player);
+                    SophisticatedBackpacksCompat.validateTrinkets(player);
+                }
                 tickHealthRegeneration(player);
             }
         });

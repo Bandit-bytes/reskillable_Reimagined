@@ -10,6 +10,7 @@
     "ExperienceOrbMixin",
     "LivingEntityMixin",
     "PlayerMixin",
+    "ServerPlayerMixin",
     "SheepWoolDropMixin"
   ],
   "injectors": {
