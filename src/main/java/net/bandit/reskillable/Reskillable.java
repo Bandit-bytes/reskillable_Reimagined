@@ -1,6 +1,7 @@
 package net.bandit.reskillable;
 
 import com.mojang.logging.LogUtils;
+import net.bandit.reskillable.common.CuriosCompat;
 import net.bandit.reskillable.common.EventHandler;
 import net.bandit.reskillable.common.IronsArtificeEventHandler;
 import net.bandit.reskillable.common.network.NetworkInit;
@@ -38,6 +39,10 @@ public class Reskillable {
         // Iron's Arms 'n Artifice
         if (ModList.get().isLoaded("irons_artifice")) {
             NeoForge.EVENT_BUS.register(new IronsArtificeEventHandler());
+        }
+        // Curios
+        if (ModList.get().isLoaded("curios")) {
+            NeoForge.EVENT_BUS.register(new CuriosCompat());
         }
     }
 
