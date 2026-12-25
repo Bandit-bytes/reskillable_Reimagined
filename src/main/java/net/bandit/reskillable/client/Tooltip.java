@@ -77,6 +77,10 @@ public class Tooltip {
             }
         }
 
+        if (effectiveKey == baseKey) {
+            effectiveKey = SkillModel.resolveEffectiveItemKey(stack, net.bandit.reskillable.common.skills.RequirementType.USE);
+        }
+
         Requirement[] requirements = Configuration.getRequirements(effectiveKey);
         if (requirements == null || requirements.length == 0) {
             return;

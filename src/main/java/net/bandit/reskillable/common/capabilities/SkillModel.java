@@ -227,7 +227,8 @@ public class SkillModel implements INBTSerializable<CompoundTag> {
     }
 
     public boolean canUseItem(Player player, ItemStack item) {
-        return canUse(player, item.getItem().builtInRegistryHolder().key().location());
+        if (item == null || item.isEmpty()) return true;
+        return checkRequirements(player, resolveEffectiveItemKey(item, RequirementType.USE), RequirementType.USE);
     }
 
     /**
@@ -236,7 +237,63 @@ public class SkillModel implements INBTSerializable<CompoundTag> {
      */
     public boolean meetsItemUseRequirements(ItemStack item) {
         if (item == null || item.isEmpty()) return true;
-        return getUnmetRequirements(item.getItem().builtInRegistryHolder().key().location(), RequirementType.USE).isEmpty();
+        return getUnmetRequirements(resolveEffectiveItemKey(item, RequirementType.USE), RequirementType.USE).isEmpty();
+    }
+
+    public static ResourceLocation resolveEffectiveItemKey(ItemStack item, RequirementType type) {
+        ResourceLocation baseId = item.getItem().builtInRegistryHolder().key().location();
+        for (ResourceLocation candidate : getItemSubRequirementKeys(item, baseId)) {
+            Requirement[] reqs = type.getRequirements(candidate);
+            if (reqs != null && reqs.length > 0) {
+                return candidate;
+            }
+        }
+        return baseId;
+    }
+
+    public static List<ResourceLocation> getItemSubRequirementKeys(ItemStack item, ResourceLocation baseId) {
+        if (baseId == null || !"epicfight".equals(baseId.getNamespace()) || !"skillbook".equals(baseId.getPath())) {
+            return List.of();
+        }
+        String rawSkill = extractEpicFightSkill(item);
+        if (rawSkill == null || rawSkill.isBlank()) {
+            return List.of();
+        }
+        String normalized = rawSkill.trim().toLowerCase(Locale.ROOT);
+        List<ResourceLocation> keys = new ArrayList<>(2);
+        String full = sanitizeSubKey(normalized);
+        keys.add(ResourceLocation.fromNamespaceAndPath("epicfight", "skillbook__" + full));
+        int colon = normalized.indexOf(':');
+        if (colon >= 0 && colon + 1 < normalized.length()) {
+            String shortName = sanitizeSubKey(normalized.substring(colon + 1));
+            if (!shortName.equals(full)) {
+                keys.add(ResourceLocation.fromNamespaceAndPath("epicfight", "skillbook__" + shortName));
+            }
+        }
+        return keys;
+    }
+
+    private static String extractEpicFightSkill(ItemStack item) {
+        var customData = item.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        if (customData != null) {
+            CompoundTag tag = customData.copyTag();
+            if (tag.contains("skill", net.minecraft.nbt.Tag.TAG_STRING)) {
+                return tag.getString("skill");
+            }
+        }
+        var skillType = net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE
+                .get(ResourceLocation.fromNamespaceAndPath("epicfight", "skill"));
+        if (skillType != null) {
+            Object value = item.get(skillType);
+            if (value != null) {
+                return value.toString();
+            }
+        }
+        return null;
+    }
+
+    private static String sanitizeSubKey(String raw) {
+        return raw.replace(':', '_').replace('/', '_').replace('#', '_');
     }
 
     public boolean canUseBlock(Player player, Block block) {
@@ -248,8 +305,8 @@ public class SkillModel implements INBTSerializable<CompoundTag> {
     }
 
     public boolean canCraftItem(Player player, ItemStack stack) {
-        ResourceLocation resource = stack.getItem().builtInRegistryHolder().key().location();
-        return checkRequirements(player, resource, RequirementType.CRAFT);
+        if (stack == null || stack.isEmpty()) return true;
+        return checkRequirements(player, resolveEffectiveItemKey(stack, RequirementType.CRAFT), RequirementType.CRAFT);
     }
 
     public boolean canAttackEntity(Player player, Entity target) {
