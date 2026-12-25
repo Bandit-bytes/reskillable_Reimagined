@@ -22,7 +22,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.AttachCapabilitiesEvent;
 import net.minecraftforge.event.TickEvent;
@@ -265,6 +264,26 @@ public class EventHandler {
         }
     }
 
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onBlockBreak(BlockEvent.BreakEvent event) {
+        Player player = event.getPlayer();
+        if (player == null || bypassSkillRequirements(player)) return;
+
+        SkillModel model = SkillModel.get(player);
+        if (model == null || player.isCreative()) return;
+
+        ItemStack tool = player.getMainHandItem();
+        if (!model.canUseItem(player, tool)) {
+            event.setCanceled(true);
+            return;
+        }
+
+        Block block = event.getState().getBlock();
+        if (!model.canUseBlock(player, block)) {
+            event.setCanceled(true);
+        }
+    }
+
     @SubscribeEvent
     public void onBreakSpeed(PlayerEvent.BreakSpeed event) {
         if (Configuration.hasBuiltInPerkOverride(Skill.MINING)) return;
@@ -290,30 +309,35 @@ public class EventHandler {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
 
         SkillAttributeBonus farmingBonus = SkillAttributeBonus.getBySkill(Skill.FARMING);
-        float chancePerStep = farmingBonus != null
-                ? (float) farmingBonus.getBonusPerStep()
-                : 0.0f;
+        if (farmingBonus == null) return;
 
-        level.players().forEach(player -> {
-            if (bypassSkillRequirements(player)) return;
+        float chancePerStep = (float) farmingBonus.getBonusPerStep();
+        int perkStep = farmingBonus.getPerkStep();
+        if (chancePerStep <= 0.0f || perkStep <= 0) return;
 
-            if (player.distanceToSqr(Vec3.atCenterOf(event.getPos())) < 64) {
+        double centerX = event.getPos().getX() + 0.5;
+        double centerY = event.getPos().getY() + 0.5;
+        double centerZ = event.getPos().getZ() + 0.5;
+
+        for (ServerPlayer player : level.players()) {
+            if (bypassSkillRequirements(player)) continue;
+
+            if (player.distanceToSqr(centerX, centerY, centerZ) < 64.0) {
                 SkillModel model = SkillModel.get(player);
-
                 if (model != null && model.isPerkEnabled(Skill.FARMING)) {
                     int farmingLevel = model.getSkillLevel(Skill.FARMING);
-
-                    if (farmingBonus != null && farmingLevel >= farmingBonus.getPerkStep()) {
-                        float steps = farmingLevel / (float) farmingBonus.getPerkStep();
+                    if (farmingLevel >= perkStep) {
+                        float steps = farmingLevel / (float) perkStep;
                         float chance = Math.min(steps * chancePerStep, 1.0f);
 
                         if (level.random.nextFloat() < chance) {
                             event.setResult(Event.Result.ALLOW);
+                            return;
                         }
                     }
                 }
             }
-        });
+        }
     }
 
     @SubscribeEvent
@@ -407,7 +431,7 @@ public class EventHandler {
     @SubscribeEvent
     public void onUseTotem(LivingUseTotemEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
-        if (bypassSkillRequirements(player)) return;
+        if (bypassSkillRequirements(player) || player.isCreative()) return;
 
         ItemStack totem = event.getTotem();
         if (!totem.is(Items.TOTEM_OF_UNDYING)) return;

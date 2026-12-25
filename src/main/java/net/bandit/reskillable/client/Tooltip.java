@@ -144,8 +144,17 @@ public class Tooltip {
             }
         }
 
-        Requirement[] requirements =
-                Configuration.getRequirements(itemRegistryName);
+        Requirement[] requirements = null;
+        for (String subKey : SkillModel.getItemSubRequirementKeys(stack, itemRegistryName)) {
+            requirements = Configuration.getRequirementsForKey(subKey);
+            if (requirements != null && requirements.length > 0) {
+                break;
+            }
+        }
+
+        if (requirements == null || requirements.length == 0) {
+            requirements = Configuration.getRequirements(itemRegistryName);
+        }
 
         if (requirements == null || requirements.length == 0) {
             return;

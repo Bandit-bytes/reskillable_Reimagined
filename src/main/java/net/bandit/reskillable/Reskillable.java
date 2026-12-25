@@ -10,6 +10,7 @@ import net.bandit.reskillable.common.network.SyncToClient;
 import net.bandit.reskillable.common.network.ToggleCustomPerkPacket;
 import net.bandit.reskillable.common.network.TogglePerkPacket;
 import net.bandit.reskillable.event.AttributeLockHandler;
+import net.bandit.reskillable.event.CgmEventHandler;
 import net.bandit.reskillable.event.CuriosCompat;
 import net.bandit.reskillable.event.EventHandler;
 import net.bandit.reskillable.event.IronsArtificeEventHandler;
@@ -84,6 +85,10 @@ public class Reskillable {
 
         if (ModList.get().isLoaded("sophisticatedbackpacks")) {
             MinecraftForge.EVENT_BUS.register(new SophisticatedBackpacksEventHandler());
+        }
+
+        if (ModList.get().isLoaded("cgm")) {
+            CgmEventHandler.register();
         }
 
         DistExecutor.unsafeRunWhenOn(

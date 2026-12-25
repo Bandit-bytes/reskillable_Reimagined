@@ -8,6 +8,7 @@ import net.bandit.reskillable.common.commands.skills.Skill;
 import net.bandit.reskillable.common.commands.skills.SkillAttributeBonus;
 import net.bandit.reskillable.common.network.SyncToClient;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -200,7 +201,8 @@ public class SkillModel implements INBTSerializable<CompoundTag> {
     }
 
     public boolean canUseItem(Player player, ItemStack item) {
-        return canUse(player, item.getItem().builtInRegistryHolder().key().location());
+        if (item == null || item.isEmpty()) return true;
+        return checkRequirements(player, resolveItemRequirements(item, RequirementType.USE), RequirementType.USE);
     }
 
     /**
@@ -209,12 +211,56 @@ public class SkillModel implements INBTSerializable<CompoundTag> {
      */
     public boolean meetsItemUseRequirements(ItemStack item) {
         if (item == null || item.isEmpty()) return true;
-        Requirement[] requirements = RequirementType.USE.getRequirements(item.getItem().builtInRegistryHolder().key().location());
+        Requirement[] requirements = resolveItemRequirements(item, RequirementType.USE);
         if (requirements == null) return true;
         for (Requirement requirement : requirements) {
             if (!meetsRequirement(requirement)) return false;
         }
         return true;
+    }
+
+    public static Requirement[] resolveItemRequirements(ItemStack item, RequirementType type) {
+        if (item == null || item.isEmpty()) return null;
+        ResourceLocation id = item.getItem().builtInRegistryHolder().key().location();
+        for (String subKey : getItemSubRequirementKeys(item, id)) {
+            Requirement[] subRequirements = type.getRequirementsForKey(subKey);
+            if (subRequirements != null && subRequirements.length > 0) {
+                return subRequirements;
+            }
+        }
+        return type.getRequirements(id);
+    }
+
+    /**
+     * Returns item-specific sub-keys derived from NBT (such as Epic Fight skill books)
+     * so individual variants sharing one item ID can be gated separately.
+     */
+    public static List<String> getItemSubRequirementKeys(ItemStack item, ResourceLocation id) {
+        if (id == null) return List.of();
+        if ("epicfight".equals(id.getNamespace()) && "skillbook".equals(id.getPath())) {
+            CompoundTag tag = item.getTag();
+            if (tag != null && tag.contains("skill", Tag.TAG_STRING)) {
+                String rawSkill = tag.getString("skill").trim().toLowerCase(Locale.ROOT);
+                if (!rawSkill.isEmpty()) {
+                    List<String> keys = new ArrayList<>(2);
+                    String full = sanitizeSubKey(rawSkill);
+                    keys.add("epicfight:skillbook__" + full);
+                    int colon = rawSkill.indexOf(':');
+                    if (colon >= 0 && colon + 1 < rawSkill.length()) {
+                        String shortName = sanitizeSubKey(rawSkill.substring(colon + 1));
+                        if (!shortName.equals(full)) {
+                            keys.add("epicfight:skillbook__" + shortName);
+                        }
+                    }
+                    return keys;
+                }
+            }
+        }
+        return List.of();
+    }
+
+    private static String sanitizeSubKey(String raw) {
+        return raw.replace(':', '_').replace('/', '_').replace('#', '_');
     }
 
     public boolean canUseBlock(Player player, Block block) {
@@ -230,7 +276,10 @@ public class SkillModel implements INBTSerializable<CompoundTag> {
     }
 
     private boolean checkRequirements(Player player, ResourceLocation resource, RequirementType type) {
-        Requirement[] requirements = type.getRequirements(resource);
+        return checkRequirements(player, type.getRequirements(resource), type);
+    }
+
+    private boolean checkRequirements(Player player, Requirement[] requirements, RequirementType type) {
         if (requirements == null || requirements.length == 0) {
             return true;
         }
@@ -312,8 +361,8 @@ public class SkillModel implements INBTSerializable<CompoundTag> {
     }
 
     public boolean canCraftItem(Player player, ItemStack stack) {
-        ResourceLocation resource = stack.getItem().builtInRegistryHolder().key().location();
-        return checkRequirements(player, resource, RequirementType.CRAFT);
+        if (stack == null || stack.isEmpty()) return true;
+        return checkRequirements(player, resolveItemRequirements(stack, RequirementType.CRAFT), RequirementType.CRAFT);
     }
 
     public boolean canAttackEntity(Player player, Entity target) {
