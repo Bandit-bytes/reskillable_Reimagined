@@ -188,12 +188,24 @@ public final class EventHandler {
         if (Configuration.hasBuiltInPerkOverride(Skill.FARMING)) return false;
         SkillAttributeBonus bonus = SkillAttributeBonus.getBySkill(Skill.FARMING);
         if (bonus == null) return false;
+
+        float chancePerStep = (float) bonus.getBonusPerStep();
+        int perkStep = bonus.getPerkStep();
+        if (chancePerStep <= 0.0F || perkStep <= 0) return false;
+
+        double centerX = pos.getX() + 0.5D;
+        double centerY = pos.getY() + 0.5D;
+        double centerZ = pos.getZ() + 0.5D;
+
         for (ServerPlayer player : level.players()) {
-            if (player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(pos)) >= 64.0D) continue;
+            if (player.distanceToSqr(centerX, centerY, centerZ) >= 64.0D) continue;
             SkillModel model = SkillModel.get(player);
             if (!model.isPerkEnabled(Skill.FARMING)) continue;
-            int steps = model.getSkillLevel(Skill.FARMING) / Math.max(1, bonus.getPerkStep());
-            if (steps > 0 && level.random.nextFloat() < Math.min(1.0F, (float) (steps * bonus.getBonusPerStep()))) return true;
+            int farmingLevel = model.getSkillLevel(Skill.FARMING);
+            if (farmingLevel >= perkStep) {
+                int steps = farmingLevel / perkStep;
+                if (level.random.nextFloat() < Math.min(1.0F, steps * chancePerStep)) return true;
+            }
         }
         return false;
     }
@@ -209,6 +221,7 @@ public final class EventHandler {
     }
 
     public static boolean canUseTotem(Player player, ItemStack totem) {
+        if (player.isCreative()) return true;
         if (!totem.is(Items.TOTEM_OF_UNDYING)) return true;
         Requirement[] requirements = Configuration.getRequirements(totem.getItem().builtInRegistryHolder().key().location());
         if (requirements == null || requirements.length == 0) return true;
