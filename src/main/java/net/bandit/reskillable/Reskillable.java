@@ -48,9 +48,13 @@ public class Reskillable {
         if (ModList.get().isLoaded("tacz")) {
             NeoForge.EVENT_BUS.register(new TaczEventHandler());
         }
-        // irons_spellbooks
+        // irons_spellbooks (supports both 4.0+ via Skillcasting and legacy 3.x)
         if (ModList.get().isLoaded("irons_spellbooks")) {
-            NeoForge.EVENT_BUS.register(new IronsSpellbooksEventHandler());
+            if (ModList.get().isLoaded("skillcasting")) {
+                NeoForge.EVENT_BUS.register(new IronsSpellbooksV4EventHandler());
+            } else {
+                IronsSpellbooksEventHandler.registerLegacy(NeoForge.EVENT_BUS);
+            }
         }
         // Iron's Arms 'n Artifice
         if (ModList.get().isLoaded("irons_artifice")) {

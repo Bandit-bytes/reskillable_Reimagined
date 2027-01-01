@@ -105,7 +105,8 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 dependencies {
     implementation "curse.maven:curios-309927:6401872"
     implementation "curse.maven:jade-324717:6853386"
-    compileOnly "curse.maven:irons-spells-n-spellbooks-855414:6497109"
+    compileOnly("io.redspace:irons_spellbooks:1.21.1-4.0.1") { transitive = false }
+    compileOnly("io.redspace:skillcasting:1.21.1-1.0.1") { transitive = false }
     compileOnly("io.redspace:irons_artifice:1.21.1-1.2.0") { transitive = false }
     compileOnly "curse.maven:tacz-1-21-1-1353462:7295633"
     compileOnly "curse.maven:spell-engine-807653:7224826"

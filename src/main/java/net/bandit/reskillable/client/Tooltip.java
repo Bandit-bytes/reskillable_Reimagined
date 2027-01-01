@@ -1,9 +1,5 @@
 package net.bandit.reskillable.client;
 
-import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
-import io.redspace.ironsspellbooks.api.spells.ISpellContainer;
-import io.redspace.ironsspellbooks.api.spells.SpellData;
-import io.redspace.ironsspellbooks.item.Scroll;
 import net.bandit.reskillable.Configuration;
 import net.bandit.reskillable.common.capabilities.SkillModel;
 import net.bandit.reskillable.common.skills.Requirement;
@@ -58,22 +54,10 @@ public class Tooltip {
             }
         }
 
-        if (isIronsLoaded && stack.getItem() instanceof Scroll) {
-            ISpellContainer container = ISpellContainer.get(stack);
-            if (container != null) {
-                SpellData spellAtIndex = container.getSpellAtIndex(0);
-
-                if (spellAtIndex != null && spellAtIndex.getSpell() != null) {
-                    AbstractSpell spell = spellAtIndex.getSpell();
-                    String[] split = spell.getSpellId().split(":");
-
-                    if (split.length == 2) {
-                        effectiveKey = ResourceLocation.fromNamespaceAndPath(
-                                "irons_spellbooks",
-                                "scroll__%s_%d".formatted(split[1], spellAtIndex.getLevel())
-                        );
-                    }
-                }
+        if (isIronsLoaded) {
+            ResourceLocation scrollKey = IronsSpellbooksTooltipHelper.resolveScrollKey(stack);
+            if (scrollKey != null) {
+                effectiveKey = scrollKey;
             }
         }
 
