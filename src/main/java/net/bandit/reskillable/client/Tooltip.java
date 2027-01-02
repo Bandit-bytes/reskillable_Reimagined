@@ -47,10 +47,13 @@ public class Tooltip {
                         .replace("tacz:", "")
                         .replace("tacz", "");
 
-                effectiveKey = ResourceLocation.fromNamespaceAndPath(
+                ResourceLocation gunKey = ResourceLocation.tryBuild(
                         "tacz",
                         "%s__%s".formatted(baseKey.getPath(), cleanId)
                 );
+                if (gunKey != null) {
+                    effectiveKey = gunKey;
+                }
             }
         }
 

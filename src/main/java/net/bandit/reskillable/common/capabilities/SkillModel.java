@@ -262,12 +262,18 @@ public class SkillModel implements INBTSerializable<CompoundTag> {
         String normalized = rawSkill.trim().toLowerCase(Locale.ROOT);
         List<ResourceLocation> keys = new ArrayList<>(2);
         String full = sanitizeSubKey(normalized);
-        keys.add(ResourceLocation.fromNamespaceAndPath("epicfight", "skillbook__" + full));
+        ResourceLocation fullKey = ResourceLocation.tryBuild("epicfight", "skillbook__" + full);
+        if (fullKey != null) {
+            keys.add(fullKey);
+        }
         int colon = normalized.indexOf(':');
         if (colon >= 0 && colon + 1 < normalized.length()) {
             String shortName = sanitizeSubKey(normalized.substring(colon + 1));
             if (!shortName.equals(full)) {
-                keys.add(ResourceLocation.fromNamespaceAndPath("epicfight", "skillbook__" + shortName));
+                ResourceLocation shortKey = ResourceLocation.tryBuild("epicfight", "skillbook__" + shortName);
+                if (shortKey != null) {
+                    keys.add(shortKey);
+                }
             }
         }
         return keys;
@@ -286,14 +292,54 @@ public class SkillModel implements INBTSerializable<CompoundTag> {
         if (skillType != null) {
             Object value = item.get(skillType);
             if (value != null) {
-                return value.toString();
+                return unwrapSkillId(value);
             }
         }
         return null;
     }
 
+    private static String unwrapSkillId(Object value) {
+        if (value instanceof net.minecraft.core.Holder<?> holder) {
+            return holder.unwrapKey()
+                    .map(key -> key.location().toString())
+                    .orElseGet(() -> unwrapSkillValue(holder.value()));
+        }
+        if (value instanceof net.minecraft.resources.ResourceKey<?> key) {
+            return key.location().toString();
+        }
+        if (value instanceof ResourceLocation loc) {
+            return loc.toString();
+        }
+        if (value instanceof String s) {
+            return s;
+        }
+        return unwrapSkillValue(value);
+    }
+
+    private static String unwrapSkillValue(Object value) {
+        if (value == null) return null;
+        try {
+            var method = value.getClass().getMethod("getRegistryName");
+            Object result = method.invoke(value);
+            if (result != null) {
+                return result.toString();
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+        return value.toString();
+    }
+
     private static String sanitizeSubKey(String raw) {
-        return raw.replace(':', '_').replace('/', '_').replace('#', '_');
+        StringBuilder sb = new StringBuilder(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-') {
+                sb.append(c);
+            } else {
+                sb.append('_');
+            }
+        }
+        return sb.toString();
     }
 
     public boolean canUseBlock(Player player, Block block) {
